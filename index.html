@@ -7,7 +7,8 @@
 
     <meta property="og:title" content="Ayoo Joget Kicau Mania!">
     <meta property="og:description" content="Sentuh hidungmu dan saksikan keseruan kicau mania bersama Nebula AI.">
-    <meta property="og:image" content="https://github.com/sherevesouvenir/kicau-mania/blob/dcbc3184e1084850599a0819c7124174d541da20/kuceng.png"> <meta property="og:type" content="website">
+    <meta property="og:image" content="https://github.com/sherevesouvenir/kicau-mania/blob/dcbc3184e1084850599a0819c7124174d541da20/kuceng.png?raw=true"> 
+    <meta property="og:type" content="website">
 
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@300;500&display=swap" rel="stylesheet">
@@ -16,25 +17,16 @@
         :root { --neon-blue: #00d2ff; --neon-purple: #9d50bb; }
         body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; font-family: 'Rajdhani', sans-serif; color: white; }
         
-        #webcam { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); filter: brightness(0.6); }
+        #webcam { position: absolute; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); filter: brightness(0.4); z-index: 1; }
         
-        .ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; display: flex; flex-direction: column; justify-content: space-between; padding: 30px; box-sizing: border-box; }
-        
-        .header { text-align: center; background: rgba(0,0,0,0.5); backdrop-filter: blur(10px); border: 2px solid var(--neon-blue); padding: 15px; border-radius: 20px; box-shadow: 0 0 20px var(--neon-blue); }
-        
-        h1 { font-family: 'Orbitron', sans-serif; margin: 0; background: linear-gradient(to right, var(--neon-blue), var(--neon-purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size: 2rem; }
+        #visual-effect { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none; z-index: 10; pointer-events: none; }
+        #gs-canvas { width: 100%; height: 100%; display: block; }
 
-        /* Grid Video Effect */
-        #visual-effect { 
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
-            display: none; z-index: 10; 
-            grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr;
-        }
-
-        #gs-canvas { width: 100%; height: 100%; object-fit: contain; }
+        .ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; display: flex; flex-direction: column; justify-content: space-between; padding: 30px; box-sizing: border-box; }
+        .header { text-align: center; background: rgba(0,0,0,0.6); backdrop-filter: blur(15px); border: 2px solid var(--neon-blue); padding: 15px; border-radius: 20px; box-shadow: 0 0 20px var(--neon-blue); align-self: center; min-width: 300px; }
+        h1 { font-family: 'Orbitron', sans-serif; margin: 0; background: linear-gradient(to right, var(--neon-blue), var(--neon-purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size: 1.8rem; }
 
         #loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 100; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
-        
         .status-badge { background: rgba(0,255,0,0.2); border: 1px solid #0f0; padding: 5px 15px; border-radius: 50px; color: #0f0; font-weight: bold; }
     </style>
 </head>
@@ -55,15 +47,15 @@
     <div class="ui-layer">
         <div class="header">
             <h1>Ayoo Joget Kicau Mania!</h1>
-            <div id="instruction" style="letter-spacing: 2px; color: gold; font-weight: bold;">
-                ✨ SENTUH HIDUNG ANDA & GOYANGKAN TANGAN ! ✨
+            <div id="instruction" style="letter-spacing: 2px; color: gold; font-weight: bold; font-size: 0.9rem;">
+                ✨ SENTUH HIDUNG & GOYANGKAN TANGAN ! ✨
             </div>
         </div>
         
         <div style="display: flex; justify-content: space-between; align-items: flex-end;">
             <div class="status-badge">ONLINE</div>
-            <div style="text-align: right; font-size: 0.9rem; color: #aaa;">
-                by ROMAN v2.0<br>
+            <div style="text-align: right; font-size: 0.8rem; color: #aaa;">
+                by ROMAN v2.1 (Full Screen Edition)<br>
                 VPS: <span id="vps-status" style="color:red">OFFLINE</span>
             </div>
         </div>
@@ -87,6 +79,14 @@
 
         socket.on('connect', () => { vpsStatus.innerText = 'CONNECTED'; vpsStatus.style.color = '#00ff00'; });
 
+        // Resize canvas to fill screen
+        function resize() {
+            gsCanvas.width = window.innerWidth;
+            gsCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
         async function init() {
             const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.0/wasm");
             faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
@@ -97,10 +97,6 @@
                 baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task" },
                 runningMode: "VIDEO", numHands: 1
             });
-            
-            // Set canvas size to full screen
-            gsCanvas.width = window.innerWidth;
-            gsCanvas.height = window.innerHeight;
 
             document.getElementById('loading-overlay').style.display = 'none';
             start();
@@ -119,7 +115,7 @@
             const handResults = handLandmarker.detectForVideo(video, startTimeMs);
 
             let detected = false;
-            if (faceResults.faceLandmarks && faceResults.faceLandmarks.length > 0 && handResults.landmarks && handResults.landmarks.length > 0) {
+            if (faceResults.faceLandmarks?.length > 0 && handResults.landmarks?.length > 0) {
                 const nose = faceResults.faceLandmarks[0][1];
                 const finger = handResults.landmarks[0][8];
                 const dist = Math.sqrt(Math.pow(nose.x - finger.x, 2) + Math.pow(nose.y - finger.y, 2));
@@ -135,40 +131,55 @@
         function computeChromaKey() {
             if (gsVideo.paused || gsVideo.ended) return;
 
-            // Bersihkan canvas
-            ctxGS.clearRect(0, 0, gsCanvas.width, gsCanvas.height);
-
-            // Buat buffer sementara untuk memproses chroma key 1 video saja
+            // Proses frame tunggal untuk chroma key
             const tempCanvas = document.createElement('canvas');
             tempCanvas.width = gsVideo.videoWidth;
             tempCanvas.height = gsVideo.videoHeight;
             const tempCtx = tempCanvas.getContext('2d');
-            
             tempCtx.drawImage(gsVideo, 0, 0);
-            let frame = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
             
+            let frame = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
             for (let i = 0; i < frame.data.length / 4; i++) {
                 let r = frame.data[i * 4 + 0], g = frame.data[i * 4 + 1], b = frame.data[i * 4 + 2];
-                // Filter Hijau
-                if (g > 100 && g > r * 1.2 && g > b * 1.2) frame.data[i * 4 + 3] = 0;
+                if (g > 90 && g > r * 1.1 && g > b * 1.1) frame.data[i * 4 + 3] = 0;
             }
             tempCtx.putImageData(frame, 0, 0);
 
-            // Gambar 4 Video (Grid 2x2)
-            const w = gsCanvas.width / 2;
-            const h = gsCanvas.height / 2;
-            
-            ctxGS.drawImage(tempCanvas, 0, 0, w, h);       // Top Left
-            ctxGS.drawImage(tempCanvas, w, 0, w, h);       // Top Right
-            ctxGS.drawImage(tempCanvas, 0, h, w, h);       // Bottom Left
-            ctxGS.drawImage(tempCanvas, w, h, w, h);       // Bottom Right
+            const gridW = gsCanvas.width / 2;
+            const gridH = gsCanvas.height / 2;
+
+            // Fungsi helper untuk menggambar "Cover" di dalam grid
+            function drawCover(ctx, source, x, y, w, h) {
+                const sRatio = source.width / source.height;
+                const dRatio = w / h;
+                let sw, sh, sx, sy;
+
+                if (sRatio > dRatio) {
+                    sh = source.height;
+                    sw = sh * dRatio;
+                    sx = (source.width - sw) / 2;
+                    sy = 0;
+                } else {
+                    sw = source.width;
+                    sh = sw / dRatio;
+                    sx = 0;
+                    sy = (source.height - sh) / 2;
+                }
+                ctx.drawImage(source, sx, sy, sw, sh, x, y, w, h);
+            }
+
+            ctxGS.clearRect(0, 0, gsCanvas.width, gsCanvas.height);
+            drawCover(ctxGS, tempCanvas, 0, 0, gridW, gridH);      // Atas Kiri
+            drawCover(ctxGS, tempCanvas, gridW, 0, gridW, gridH);  // Atas Kanan
+            drawCover(ctxGS, tempCanvas, 0, gridH, gridW, gridH);  // Bawah Kiri
+            drawCover(ctxGS, tempCanvas, gridW, gridH, gridW, gridH); // Bawah Kanan
 
             requestAnimationFrame(computeChromaKey);
         }
 
         function toggle(active) {
             noseTouched = active;
-            visualEffect.style.display = active ? 'grid' : 'none';
+            visualEffect.style.display = active ? 'block' : 'none';
             if (active) {
                 gsVideo.play(); audio.play(); computeChromaKey();
                 socket.emit('gesture-detected', { event: 'kicau_dance_active', timestamp: Date.now() });
@@ -177,12 +188,7 @@
             }
         }
 
-        // Penting: Klik layar dulu agar audio diizinkan browser
-        window.onclick = () => { 
-            audio.load(); 
-            console.log("Audio Unlocked");
-        };
-        
+        window.onclick = () => { audio.load(); };
         init();
     </script>
 </body>
